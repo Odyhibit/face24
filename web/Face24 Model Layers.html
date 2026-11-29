@@ -1,0 +1,226 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Face24 Model Layers</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one wide hourglass diagram (encoder → 64-byte code → decoder), then three explanatory columns. */
+:root {
+  --bg: #f5f6f8;
+  --surface: #ffffff;
+  --fg: #1a1f27;
+  --muted: #5d6573;
+  --line: #d9dde4;
+  --enc: #2b7a8a;
+  --enc-soft: #e3f0f2;
+  --code: #c47f12;
+  --code-soft: #fbf0dc;
+  --dec: #b4513a;
+  --dec-soft: #f8e6e1;
+  --font-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --font-body: "Inter", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", Consolas, ui-monospace, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #12161c; --surface: #1a2029; --fg: #e8ebf0; --muted: #9aa3b2; --line: #2d3542;
+    --enc: #5bb3c3; --enc-soft: #17303a; --code: #e6a83f; --code-soft: #3a2c14;
+    --dec: #e2806a; --dec-soft: #3a211b; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #12161c; --surface: #1a2029; --fg: #e8ebf0; --muted: #9aa3b2; --line: #2d3542;
+  --enc: #5bb3c3; --enc-soft: #17303a; --code: #e6a83f; --code-soft: #3a2c14;
+  --dec: #e2806a; --dec-soft: #3a211b; color-scheme: dark;
+}
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--font-body); line-height: 1.5;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 40px 56px;
+}
+main { max-width: 1400px; margin: 0 auto; display: grid; gap: 28px; }
+header h1 { font-family: var(--font-display); font-weight: 700; font-size: clamp(1.8rem, 3.4vw, 2.6rem); margin: 0; letter-spacing: -0.01em; text-wrap: balance; }
+header p { margin: 6px 0 0; color: var(--muted); max-width: 70ch; font-size: 1.02rem; }
+.diagram { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 18px 12px 10px; overflow-x: auto; }
+.diagram svg { display: block; width: 100%; min-width: 980px; height: auto; }
+.legend { display: flex; flex-wrap: wrap; gap: 8px 24px; color: var(--muted); font-size: 0.85rem; padding: 4px 10px 6px; }
+.legend b { color: var(--fg); font-weight: 600; }
+
+svg text { font-family: var(--font-body); fill: var(--fg); }
+svg .op { font-size: 12.5px; font-weight: 600; }
+svg .shape { font-family: var(--font-mono); font-size: 12px; fill: var(--muted); }
+svg .desc { font-size: 12.5px; fill: var(--muted); }
+svg .band-title { font-family: var(--font-display); font-size: 15px; font-weight: 700; letter-spacing: 0.06em; }
+svg .band-sub { font-size: 12px; fill: var(--muted); }
+svg .byte { font-family: var(--font-mono); font-size: 7.5px; fill: var(--fg); }
+svg .arrow { stroke: var(--muted); stroke-width: 1.6; fill: none; }
+svg .arrowhead { fill: var(--muted); }
+
+.cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+@media (max-width: 860px) { .cols { grid-template-columns: 1fr; } }
+.col { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; min-width: 0; border-top: 4px solid var(--c); }
+.col h2 { font-family: var(--font-display); font-size: 1.15rem; margin: 0; color: var(--c); }
+.col .params { font-family: var(--font-mono); font-size: 0.8rem; color: var(--muted); margin: 2px 0 10px; font-variant-numeric: tabular-nums; }
+.col p { margin: 0 0 10px; }
+.col ol, .col ul { margin: 0; padding-left: 1.2em; display: grid; gap: 6px; }
+.col li code, .note code { font-family: var(--font-mono); font-size: 0.85em; background: var(--bg); padding: 1px 5px; border-radius: 4px; }
+.enc { --c: var(--enc); } .code { --c: var(--code); } .dec { --c: var(--dec); }
+
+.notes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+@media (max-width: 860px) { .notes { grid-template-columns: 1fr; } }
+.note { padding: 4px 2px; color: var(--muted); min-width: 0; }
+.note h3 { font-family: var(--font-display); font-size: 1rem; color: var(--fg); margin: 0 0 4px; }
+.note p { margin: 0; max-width: 68ch; }
+</style>
+
+<main>
+  <header>
+    <h1>Face24: a face in 64 bytes</h1>
+    <p>A convolutional encoder squeezes an 80 × 64 face into an 8 × 8 grid. Each cell is snapped to one of 256 learned codes, which gives one byte per cell. The decoder turns those 64 bytes back into a face.</p>
+  </header>
+
+  <section class="diagram" aria-label="Layer diagram of the Face24 64-byte model">
+    <svg id="net" role="img" aria-labelledby="net-title"><title id="net-title">Encoder shrinks 1×80×64 to 64×8×8, quantizer maps each of 64 cells to a byte, decoder expands back to 1×80×64</title></svg>
+    <div class="legend">
+      <span><b>Block height</b> = image rows</span>
+      <span><b>Block thickness</b> = feature channels</span>
+      <span><b>Block depth</b> = image columns</span>
+      <span>Shapes are channels × rows × columns</span>
+    </div>
+  </section>
+
+  <section class="cols">
+    <article class="col enc">
+      <h2>Encoder</h2>
+      <div class="params">517,408 parameters</div>
+      <ol>
+        <li>Three <code>4×4</code> convolutions, each with stride 2. Each one halves the image size and doubles the number of features: 80×64 → 40×32 → 20×16 → 10×8.</li>
+        <li>Two residual blocks refine those features at 10×8.</li>
+        <li>A <code>3×1</code> convolution trims 10 rows to 8. This leaves an 8×8 grid with a 64-number description in each cell.</li>
+      </ol>
+    </article>
+    <article class="col code">
+      <h2>The 64-byte code</h2>
+      <div class="params">codebook: 256 entries × 64 numbers</div>
+      <p>The codebook is a learned list of 256 "visual words." Each of the 64 cell descriptions is replaced by the index of its nearest codebook entry.</p>
+      <p>Indices run from 0 to 255, so each one fits in one byte: 8 × 8 cells = <strong>64 bytes</strong>. This is the only data that gets sent.</p>
+    </article>
+    <article class="col dec">
+      <h2>Decoder</h2>
+      <div class="params">3,411,585 parameters</div>
+      <ol>
+        <li>Each byte is looked up in the same codebook, which restores the 8×8 grid of 64-number vectors.</li>
+        <li>A transposed <code>3×1</code> convolution expands the grid to 10×8 with 256 channels. Four residual blocks then work out the face as a whole.</li>
+        <li>Three stages each upsample ×2 and apply a convolution and residual blocks. A final sigmoid outputs pixel brightness from 0 to 1.</li>
+      </ol>
+    </article>
+  </section>
+
+  <section class="notes">
+    <div class="note">
+      <h3>Residual block</h3>
+      <p>Two small convolutions (<code>3×3</code>, then <code>1×1</code>). Their output is added back to the block's input. This lets the network refine features without losing what it already had.</p>
+    </div>
+    <div class="note">
+      <h3>Larger versions</h3>
+      <p>The 128-byte model uses a finer 16 × 8 grid, so each byte covers a smaller patch of the face. The 256-byte model adds a second codebook. Its 128 extra bytes encode the error the first pass left behind.</p>
+    </div>
+  </section>
+</main>
+
+<script>
+(function () {
+  const svg = document.getElementById("net");
+  const NS = "http://www.w3.org/2000/svg";
+  const el = (tag, attrs, parent, text) => {
+    const n = document.createElementNS(NS, tag);
+    for (const k in attrs) n.setAttribute(k, attrs[k]);
+    if (text != null) n.textContent = text;
+    (parent || svg).appendChild(n);
+    return n;
+  };
+
+  const stages = [
+    { g: "enc", op: ["Input"], C: 1, H: 80, W: 64, desc: ["Aligned grayscale", "face"] },
+    { g: "enc", op: ["Conv 4×4", "stride 2"], C: 32, H: 40, W: 32, desc: ["Edges and", "simple textures"] },
+    { g: "enc", op: ["Conv 4×4", "stride 2"], C: 64, H: 20, W: 16, desc: ["Curves and", "small shapes"] },
+    { g: "enc", op: ["Conv 4×4", "stride 2"], C: 128, H: 10, W: 8, desc: ["Face parts:", "eyes, mouth"] },
+    { g: "enc", op: ["2 × Residual", "block"], C: 128, H: 10, W: 8, desc: ["Refine features", "in context"] },
+    { g: "enc", op: ["Conv 3×1"], C: 64, H: 8, W: 8, desc: ["64 numbers", "per grid cell"] },
+    { g: "code", op: ["Nearest of 256", "codebook entries"], bytes: true, desc: ["8 × 8 indices", "= 64 bytes"] },
+    { g: "dec", op: ["Codebook", "lookup"], C: 64, H: 8, W: 8, desc: ["Bytes back", "to vectors"] },
+    { g: "dec", op: ["ConvT 3×1", "+ 4 × Residual"], C: 256, H: 10, W: 8, desc: ["Lay out the", "whole face"] },
+    { g: "dec", op: ["Upsample ×2", "Conv + 2 × Res"], C: 128, H: 20, W: 16, desc: ["Place features", "and shapes"] },
+    { g: "dec", op: ["Upsample ×2", "Conv + Res"], C: 64, H: 40, W: 32, desc: ["Shading and", "fine detail"] },
+    { g: "dec", op: ["Upsample ×2", "Conv + sigmoid"], C: 1, H: 80, W: 64, desc: ["Reconstructed", "face"] },
+  ];
+
+  const COL = 112, BYTE_COL = 176, LEFT = 14, MID = 236;
+  const OP_Y = 92, SHAPE_Y = 372, DESC_Y = 396;
+  let x = LEFT;
+  stages.forEach(s => { s.w = s.bytes ? BYTE_COL : COL; s.x = x; s.cx = x + s.w / 2; x += s.w; });
+  const totalW = x + LEFT, totalH = 440;
+  svg.setAttribute("viewBox", `0 0 ${totalW} ${totalH}`);
+
+  const groups = {
+    enc: { title: "ENCODER", sub: "517K parameters · runs on the sender", color: "var(--enc)", soft: "var(--enc-soft)" },
+    code: { title: "CODE", sub: "the only data sent", color: "var(--code)", soft: "var(--code-soft)" },
+    dec: { title: "DECODER", sub: "3.4M parameters · runs on the receiver", color: "var(--dec)", soft: "var(--dec-soft)" },
+  };
+
+  // Group bands
+  for (const key of ["enc", "code", "dec"]) {
+    const members = stages.filter(s => s.g === key);
+    const x0 = members[0].x + 3, x1 = members[members.length - 1].x + members[members.length - 1].w - 3;
+    const G = groups[key];
+    el("rect", { x: x0, y: 6, width: x1 - x0, height: totalH - 12, rx: 12, fill: G.soft });
+    el("text", { x: (x0 + x1) / 2, y: 32, "text-anchor": "middle", class: "band-title", style: `fill:${G.color}` }, null, G.title);
+    el("text", { x: (x0 + x1) / 2, y: 50, "text-anchor": "middle", class: "band-sub" }, null, G.sub);
+  }
+
+  // Arrows between columns
+  for (let i = 0; i < stages.length - 1; i++) {
+    const ax = stages[i].x + stages[i].w;
+    el("line", { x1: ax - 11, y1: MID, x2: ax + 7, y2: MID, class: "arrow" });
+    el("path", { d: `M ${ax + 11} ${MID} L ${ax + 4} ${MID - 4.5} L ${ax + 4} ${MID + 4.5} Z`, class: "arrowhead" });
+  }
+
+  // Slabs
+  const shade = (color, pct, base) => `color-mix(in srgb, ${color} ${pct}%, ${base})`;
+  stages.forEach(s => {
+    s.op.forEach((line, i) => el("text", { x: s.cx, y: OP_Y + i * 16, "text-anchor": "middle", class: "op" }, null, line));
+    s.desc.forEach((line, i) => el("text", { x: s.cx, y: DESC_Y + i * 16, "text-anchor": "middle", class: "desc" }, null, line));
+    const color = groups[s.g].color;
+
+    if (s.bytes) {
+      const cell = 17, n = 8, size = cell * n, gx = s.cx - size / 2, gy = MID - size / 2;
+      let seed = 24;
+      const rnd = () => (seed = (seed * 1103515245 + 12345) % 2147483648) % 256;
+      for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) {
+        el("rect", { x: gx + c * cell, y: gy + r * cell, width: cell, height: cell,
+          fill: shade(color, 18 + ((r * 3 + c * 5) % 4) * 6, "var(--surface)"), stroke: color, "stroke-width": 0.6 });
+        el("text", { x: gx + c * cell + cell / 2, y: gy + r * cell + cell / 2 + 2.6, "text-anchor": "middle", class: "byte" }, null, String(rnd()));
+      }
+      el("text", { x: s.cx, y: SHAPE_Y, "text-anchor": "middle", class: "shape" }, null, "64 bytes (example)");
+      return;
+    }
+
+    const fw = Math.max(10, 4 + 9 * Math.log2(s.C + 1));
+    const fh = s.H * 2.5;
+    const d = s.W * 0.42;
+    const fx = s.cx - (fw + d) / 2, fy = MID - fh / 2 + d / 2;
+    // side (right) face
+    el("path", { d: `M ${fx + fw} ${fy} L ${fx + fw + d} ${fy - d} L ${fx + fw + d} ${fy + fh - d} L ${fx + fw} ${fy + fh} Z`,
+      fill: shade(color, 55, "#000"), stroke: color, "stroke-width": 0.8, "stroke-linejoin": "round" });
+    // top face
+    el("path", { d: `M ${fx} ${fy} L ${fx + d} ${fy - d} L ${fx + fw + d} ${fy - d} L ${fx + fw} ${fy} Z`,
+      fill: shade(color, 45, "var(--surface)"), stroke: color, "stroke-width": 0.8, "stroke-linejoin": "round" });
+    // front face
+    el("rect", { x: fx, y: fy, width: fw, height: fh, fill: color, stroke: color, "stroke-width": 0.8 });
+    el("text", { x: s.cx, y: SHAPE_Y, "text-anchor": "middle", class: "shape" }, null, `${s.C} × ${s.H} × ${s.W}`);
+  });
+})();
+</script>
+
+</body></html>
