@@ -54,6 +54,32 @@ def _sha256(path: Path) -> str:
     return h.hexdigest()
 
 
+# The models were trained on crops built from CelebA's hand-annotated eye centers.
+# MediaPipe eye-corner midpoints sit lower and closer together than those
+# annotations, so they are mapped onto the annotation convention. Constants are
+# medians over 3,000 strict-frontal CelebA images, in units of the corner-midpoint
+# interocular distance d (eye-line frame, "down" perpendicular to it). On 2,000
+# held-out images this moves the mean crop error from (+0.20, +1.11) px / 0.960x
+# interocular to (-0.01, -0.01) px / 1.003x. Keep in sync with web/align.js.
+EYE_SHIFT_ALONG = -0.009   # x d, along the left->right eye vector
+EYE_SHIFT_DOWN = -0.049    # x d, perpendicular (negative = up)
+EYE_SPREAD = 1.045         # annotated / corner-midpoint interocular distance
+
+
+def calibrate_eye_corners(left, right):
+    """Map MediaPipe eye-corner midpoints onto CelebA annotation-style eye centers."""
+    left, right = np.asarray(left, dtype=np.float64), np.asarray(right, dtype=np.float64)
+    vector = right - left
+    d = float(np.hypot(*vector))
+    if not d > 0:
+        return [left, right]
+    u = vector / d
+    down = np.array([-u[1], u[0]])
+    mid = 0.5 * (left + right) + d * (EYE_SHIFT_ALONG * u + EYE_SHIFT_DOWN * down)
+    half = 0.5 * EYE_SPREAD * d * u
+    return [mid - half, mid + half]
+
+
 def five_points_from_mesh(mesh, width: int, height: int) -> np.ndarray:
     """Return screen-left/right eye centers, nose tip, and screen-left/right mouth corners."""
     try:
@@ -66,10 +92,10 @@ def five_points_from_mesh(mesh, width: int, height: int) -> np.ndarray:
     if p.ndim != 2 or p.shape[0] < 468 or p.shape[1] < 2 or not np.isfinite(p[:, :2]).all():
         raise ValueError("Face landmarks are missing or invalid; try a clearer, front-facing photo.")
     xy = p[:, :2] * np.asarray([width, height], dtype=np.float64)
-    # MediaPipe Face Mesh's eye corner pairs; centers match the Phase 10C
-    # five-point eye-center convention. Sort by image x for stable orientation.
+    # MediaPipe Face Mesh's eye corner pairs, sorted by image x for stable orientation.
     eyes = [xy[[33, 133]].mean(axis=0), xy[[362, 263]].mean(axis=0)]
     eyes.sort(key=lambda q: q[0])
+    eyes = calibrate_eye_corners(eyes[0], eyes[1])
     mouth = [xy[61], xy[291]]
     mouth.sort(key=lambda q: q[0])
     points = np.asarray([eyes[0], eyes[1], xy[1], mouth[0], mouth[1]], dtype=np.float64)

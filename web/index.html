@@ -53,7 +53,8 @@
     padding: 9px 16px; font: inherit; font-weight: 600; cursor: pointer; transition: background-color .16s ease, border-color .16s ease;
   }
   button:hover:not(:disabled), a.button:hover { background: #0d665f; }
-  button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+  button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible,
+  summary:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
   /* File pickers: the native input is visually hidden (still focusable) and its label is the button.
      Hovering a native file input makes the browser show its own file-name tooltip, which popped up
      at the cursor after the file dialog closed. */
@@ -98,10 +99,27 @@
   video { width: 100%; max-width: 360px; border-radius: 10px; margin-top: 12px; }
   pre { white-space: pre-wrap; font: 12px/1.5 Consolas, monospace; margin: 10px 0 0; color: var(--text); }
   .note { font-size: 12px; line-height: 1.6; color: var(--muted); }
+  [hidden] { display: none !important; }
+  .raw-panel { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 12px; text-align: left; }
+  .raw-panel summary { cursor: pointer; font-weight: 600; }
+  .payload-field { display: block; margin: 12px 0 6px; font-size: 14px; font-weight: 600; }
+  textarea { display: block; width: 100%; resize: vertical; border: 1px solid var(--input-line); border-radius: 8px;
+    padding: 10px; background: var(--card); color: var(--text); font: 13px/1.6 Consolas, monospace; overflow-wrap: anywhere; }
+  textarea[readonly] { background: var(--bg); }
+  .decode-choice { display: flex; flex-wrap: wrap; gap: 20px; border: 0; padding: 0; margin: 0 0 16px; }
+  .decode-choice legend { font-size: 14px; color: var(--muted); margin-bottom: 8px; }
+  .decode-choice label { cursor: pointer; }
+  .decode-choice input { accent-color: var(--accent); }
+  .binary-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+  select { border: 1px solid var(--input-line); border-radius: 8px; padding: 8px 12px; font: inherit;
+    color: var(--text); background: var(--card); }
+  #binary-form { max-width: 760px; }
+  #binary-form button { margin-top: 12px; }
 
   .page-footer { display: flex; flex-wrap: wrap; gap: 14px; justify-content: space-between; border-top: 1px solid var(--line);
                  padding-top: 24px; margin-top: 26px; color: #72808e; font-size: 10px; }
   .page-footer > span:first-child { font-weight: 700; letter-spacing: 1px; }
+  .page-footer a { color: var(--accent); font-size: 14px; }
   @media (max-width: 700px) {
     main { padding: 0 16px 24px; }
     .hero { padding: 30px 0 20px; }
@@ -173,18 +191,34 @@
   </section>
 
   <section>
-    <h2>02 · Decode a QR code</h2>
+    <h2>02 · Decode a face</h2>
+    <fieldset class="decode-choice">
+      <legend>Input source</legend>
+      <label><input type="radio" name="decode-source" value="qr" checked> QR code</label>
+      <label><input type="radio" name="decode-source" value="binary"> Raw binary</label>
+    </fieldset>
+    <div id="qr-input">
     <div class="row" style="margin-top:0">
       <input id="qr-file" class="file-input" type="file" accept="image/*">
       <label for="qr-file" class="file-button">Choose a QR image</label>
       <button id="camera" type="button">Scan with camera</button>
     </div>
     <video id="video" playsinline muted hidden></video>
-    <div class="message" id="decode-message"></div>
+    </div>
+    <form id="binary-form" hidden>
+      <div class="binary-controls"><label for="binary-format">Encoding</label>
+        <select id="binary-format"><option value="hex">Hex</option><option value="base64">Base64</option></select></div>
+      <label for="binary-input" class="payload-field">Raw binary payload</label>
+      <textarea id="binary-input" rows="5" spellcheck="false" autocapitalize="off" autocomplete="off"
+        aria-describedby="binary-help" placeholder="Paste the encoded bytes from a raw binary panel"></textarea>
+      <p id="binary-help" class="note">Paste 64, 128 or 256 bytes encoded as hex or Base64. Whitespace and line breaks are allowed. The byte count selects the decoder.</p>
+      <button type="submit">Decode binary</button>
+    </form>
+    <div class="message" id="decode-message" role="status" aria-live="polite"></div>
     <div class="row" id="decoded-card" hidden>
       <figure><canvas id="decoded" class="face"></canvas>Decoded face</figure>
     </div>
-    <p class="note">QR codes from the Python app work here too: the payload format is the same raw codebook indices.</p>
+    <p class="note">QR codes and raw binary use the same codebook bytes. QR codes from the Python app work here too.</p>
   </section>
 
   <section>
@@ -193,7 +227,7 @@
     <button id="selftest" type="button">Run self-test</button>
     <pre id="selftest-result"></pre>
   </section>
-  <footer class="page-footer"><span>FACE24 / IN THE BROWSER</span><span>Local processing · No image enhancement · Visual comparison, not an identity test</span></footer>
+  <footer class="page-footer"><span>FACE24 / IN THE BROWSER</span><a href="./model-layers.html">Explore the model layers</a><span>Local processing · No image enhancement · Visual comparison, not an identity test</span></footer>
 </main>
 <script type="module" src="./app.js"></script>
 </body>

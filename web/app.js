@@ -6,6 +6,7 @@ import { alignFace } from "./align.js";
 import { toBytes } from "./face24.js";
 import { decodeAvif, rebuildAvif } from "./avif.js";
 import { LABEL_PRINTER_URL, createLabelGridUrl, symbolToModules } from "./label-transfer.js";
+import { payloadToHex, payloadToBase64, parsePayload } from "./payload.js";
 
 const $ = id => document.getElementById(id);
 const LANDMARKER = "../weights/mediapipe/face_landmarker.task";
@@ -111,6 +112,25 @@ async function makeQr(payload) {
 // ---------------------------------------------------------------- print a label
 const qrModules = {};
 for (const size of [64, 128, 256]) {
+  const panel = document.createElement("details");
+  panel.className = "raw-panel";
+  const summary = document.createElement("summary");
+  summary.textContent = "Raw binary · Hex / Base64";
+  panel.append(summary);
+  for (const [format, title] of [["hex", "Hex"], ["base64", "Base64"]]) {
+    const label = document.createElement("label");
+    label.className = "payload-field";
+    label.htmlFor = `${format}-${size}`;
+    label.textContent = title;
+    const field = document.createElement("textarea");
+    field.id = label.htmlFor;
+    field.readOnly = true;
+    field.rows = 3;
+    field.spellcheck = false;
+    field.setAttribute("aria-label", `${size}-byte payload as ${title}`);
+    panel.append(label, field);
+  }
+  $(`print-${size}`).closest(".card").append(panel);
   $(`print-${size}`).addEventListener("click", () => {
     const msg = $("encode-message");
     try {
@@ -159,6 +179,8 @@ $("photo").addEventListener("change", async event => {
       const r = results[size];
       drawGray($(`recon-${size}`), r.recon);
       $(`psnr-${size}`).textContent = `${size} B`;
+      $(`hex-${size}`).value = payloadToHex(r.payload);
+      $(`base64-${size}`).value = payloadToBase64(r.payload);
       const qr = await makeQr(r.payload);
       $(`qr-${size}`).src = qr.url;
       $(`dl-${size}`).href = qr.url;
@@ -178,12 +200,12 @@ $("photo").addEventListener("change", async event => {
   }
 });
 
-// ---------------------------------------------------------------- decode a QR
-async function decodeQr(source, label) {
+// ---------------------------------------------------------------- decode QR or raw bytes
+async function decodePayload(payload, label) {
   const msg = $("decode-message");
-  const [code] = await readBarcodes(source, { formats: ["QRCode"] });
-  if (!code) return false;
-  const payload = new Uint8Array(code.bytes);
+  $("decoded-card").hidden = true;
+  msg.dataset.state = "";
+  msg.textContent = "Decoding…";
   try {
     const { recon, decodeMs } = await call("decode", { payload });
     drawGray($("decoded"), recon);
@@ -191,27 +213,70 @@ async function decodeQr(source, label) {
     msg.dataset.state = "ok";
     msg.textContent = `${label}: ${payload.length} raw bytes → ${PHASE[payload.length]} decoder · ${decodeMs.toFixed(0)} ms`;
   } catch (e) {
-    msg.dataset.state = "error";
-    msg.textContent = e.message;
+    showDecodeError(e.message);
   }
+}
+
+function showDecodeError(message) {
+  $("decoded-card").hidden = true;
+  $("decode-message").dataset.state = "error";
+  $("decode-message").textContent = message;
+}
+
+async function decodeQr(source, label) {
+  const [code] = await readBarcodes(source, { formats: ["QRCode"] });
+  if ($("qr-input").hidden) return false;
+  if (!code) return false;
+  await decodePayload(new Uint8Array(code.bytes), label);
   return true;
 }
+
+$("binary-form").addEventListener("submit", async event => {
+  event.preventDefault();
+  const button = event.currentTarget.querySelector("button");
+  button.disabled = true;
+  try {
+    const payload = parsePayload($("binary-input").value, $("binary-format").value);
+    await decodePayload(payload, $("binary-format").value === "hex" ? "Hex input" : "Base64 input");
+  } catch (e) {
+    showDecodeError(e.message);
+  } finally {
+    button.disabled = false;
+  }
+});
 
 $("qr-file").addEventListener("change", async event => {
   const file = event.target.files[0];
   if (!file) return;
-  if (!(await decodeQr(file, "Uploaded QR"))) {
-    $("decode-message").dataset.state = "error";
-    $("decode-message").textContent = "No QR code found in that image.";
+  try {
+    if (!(await decodeQr(file, "Uploaded QR"))) showDecodeError("No QR code found in that image.");
+  } catch (e) {
+    showDecodeError(e.message);
   }
 });
 
 let stream;
+function stopCamera() {
+  stream?.getTracks().forEach(track => track.stop());
+  stream = null;
+  $("video").srcObject = null;
+  $("video").hidden = true;
+  $("camera").textContent = "Scan with camera";
+}
+document.querySelectorAll('input[name="decode-source"]').forEach(input => {
+  input.addEventListener("change", () => {
+    const binary = input.value === "binary";
+    $("qr-input").hidden = binary;
+    $("binary-form").hidden = !binary;
+    stopCamera();
+  });
+});
 $("camera").addEventListener("click", async () => {
   const video = $("video"), button = $("camera");
-  if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; video.hidden = true; button.textContent = "Scan with camera"; return; }
+  if (stream) { stopCamera(); return; }
   try {
     stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
+    if ($("qr-input").hidden) { stopCamera(); return; }
   } catch (e) {
     $("decode-message").dataset.state = "error";
     $("decode-message").textContent = "Camera unavailable: " + e.message;
@@ -225,7 +290,7 @@ $("camera").addEventListener("click", async () => {
     grab.width = video.videoWidth; grab.height = video.videoHeight;
     ctx.drawImage(video, 0, 0);
     const found = await decodeQr(ctx.getImageData(0, 0, grab.width, grab.height), "Camera");
-    if (found) { button.click(); return; }
+    if (found) { stopCamera(); return; }
     setTimeout(tick, 150);
   };
   tick();

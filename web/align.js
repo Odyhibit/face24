@@ -5,12 +5,27 @@
 const BACKGROUND = 128 / 255;
 const SS = 4, OUT_W = 64, OUT_H = 80;
 
+// MediaPipe eye-corner midpoints -> CelebA annotation-style eye centers (the
+// convention the models were trained on). Same constants as demo/codec.py.
+const EYE_SHIFT_ALONG = -0.009, EYE_SHIFT_DOWN = -0.049, EYE_SPREAD = 1.045;
+
+export function calibrateEyeCorners(l, r) {
+  const v = [r[0] - l[0], r[1] - l[1]], d = Math.hypot(v[0], v[1]);
+  if (!(d > 0)) return [l, r];
+  const u = [v[0] / d, v[1] / d], down = [-u[1], u[0]];
+  const mid = [(l[0] + r[0]) / 2 + d * (EYE_SHIFT_ALONG * u[0] + EYE_SHIFT_DOWN * down[0]),
+               (l[1] + r[1]) / 2 + d * (EYE_SHIFT_ALONG * u[1] + EYE_SHIFT_DOWN * down[1])];
+  const half = [0.5 * EYE_SPREAD * d * u[0], 0.5 * EYE_SPREAD * d * u[1]];
+  return [[mid[0] - half[0], mid[1] - half[1]], [mid[0] + half[0], mid[1] + half[1]]];
+}
+
 /** mesh: [[x,y], ...] normalized to [0,1] (MediaPipe face landmarks). Returns pixel-space five points. */
 export function fivePointsFromMesh(mesh, width, height) {
   if (!mesh || mesh.length < 468) throw new Error("Face landmarks are missing or invalid; try a clearer, front-facing photo.");
   const p = mesh.map(([x, y]) => [x * width, y * height]);
   const mean = (a, b) => [(p[a][0] + p[b][0]) / 2, (p[a][1] + p[b][1]) / 2];
-  const eyes = [mean(33, 133), mean(362, 263)].sort((a, b) => a[0] - b[0]);
+  const sorted = [mean(33, 133), mean(362, 263)].sort((a, b) => a[0] - b[0]);
+  const eyes = calibrateEyeCorners(sorted[0], sorted[1]);
   const mouth = [p[61], p[291]].sort((a, b) => a[0] - b[0]);
   const points = [eyes[0], eyes[1], p[1], mouth[0], mouth[1]];
   const iod = Math.hypot(points[1][0] - points[0][0], points[1][1] - points[0][1]);

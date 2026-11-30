@@ -68,7 +68,9 @@ def test_face24_alignment_is_gray_64x80_with_expected_eye_geometry():
     mesh = _fixture_mesh()
     normalized = mesh / np.asarray([width, height])
     five = five_points_from_mesh(normalized, width, height)
-    np.testing.assert_allclose(five, [[50, 75], [100, 75], [75, 108], [60, 133], [90, 133]])
+    # Corner midpoints (50,75)/(100,75), d=50, mapped to the CelebA annotation convention:
+    # midpoint moves 0.009d left and 0.049d up, interocular distance grows 4.5%.
+    np.testing.assert_allclose(five, [[48.425, 72.55], [100.675, 72.55], [75, 108], [60, 133], [90, 133]])
     image = Image.fromarray(np.random.default_rng(19).integers(0, 256, (height, width, 3), dtype=np.uint8))
     aligned = align_from_landmarks(image, five, mesh)
     assert aligned.mode == "L" and aligned.size == (64, 80)
