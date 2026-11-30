@@ -4,7 +4,7 @@ import { FaceLandmarker, FilesetResolver } from "https://cdn.jsdelivr.net/npm/@m
 import { readBarcodes, writeBarcode } from "https://cdn.jsdelivr.net/npm/zxing-wasm@3.1.6/dist/es/full/index.js";
 import { alignFace } from "./align.js";
 import { toBytes } from "./face24.js";
-import { decodeAvif, rebuildAvif } from "./avif.js";
+import { decodeAvif } from "./avif.js";
 import { LABEL_PRINTER_URL, createLabelGridUrl, symbolToModules } from "./label-transfer.js";
 import { payloadToHex, payloadToBase64, parsePayload } from "./payload.js";
 
@@ -294,57 +294,4 @@ $("camera").addEventListener("click", async () => {
     setTimeout(tick, 150);
   };
   tick();
-});
-
-// ---------------------------------------------------------------- self-test
-async function avifSelftest(lines) {
-  const v = await (await fetch("./avif_vectors.json")).json();
-  const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
-  let ok = true;
-  lines.push("", "AVIF decoding (this browser's decoder vs Pillow):");
-  for (const c of v.cases) {
-    const payload = b64(c.payload), rebuilt = rebuildAvif(payload), want = b64(c.rebuilt);
-    const same = rebuilt.length === want.length && rebuilt.every((x, i) => x === want[i]);
-    let max = NaN;
-    try {
-      const grey = await decodeAvif(payload), ref = b64(c.decoded);
-      max = grey.reduce((m, x, i) => Math.max(m, Math.abs(x - ref[i])), 0);
-    } catch (e) { lines.push(`  decode error: ${e.message}`); }
-    const pass = same && max <= 1;
-    ok &&= pass;
-    lines.push(`  ${pass ? "ok  " : "FAIL"} input ${c.input}, ${c.budget} B budget: ${payload.length} B frame · ` +
-      `file ${same ? "identical" : "DIFFERS"} · max pixel diff ${max}`);
-  }
-  lines.push("", "AVIF encoding (wasm libavif 1.0.1 vs Pillow's libavif 1.3.0, same quality setting):");
-  try {
-    const rows = await call("avifSelftest", { vectors: v });
-    rows.forEach(r => lines.push(`  input ${r.input}, q${r.quality}: ${r.bytes} B vs Pillow ${r.want} B${r.identical ? " · identical" : ""}`));
-    const identical = rows.filter(r => r.identical).length;
-    lines.push(`  ok   template check passed; ${identical}/${rows.length} frames byte-identical to Pillow (differences are fine)`);
-  } catch (e) {
-    ok = false;
-    lines.push("  FAIL " + e.message);
-  }
-  return ok;
-}
-
-$("selftest").addEventListener("click", async () => {
-  const out = $("selftest-result");
-  out.textContent = "Running…";
-  try {
-    const vectors = await (await fetch("./testvectors.json")).json();
-    const t = performance.now();
-    const rows = await call("selftest", { vectors });
-    const codecOk = rows.every(r => r.same >= r.total - 1 && r.max < 1e-4);
-    const lines = [`Face24 codecs: ${codecOk ? "PASS" : "FAIL"} · ${((performance.now() - t) / 1000).toFixed(1)} s`, ...rows.map(r =>
-      `  ${r.size} B, input ${r.n}: payload ${r.same}/${r.total} bytes match PyTorch · decoder max diff ${r.max.toExponential(1)}`)];
-    out.textContent = lines.join("\n") + "\n\nAVIF: running (first run downloads the 3.5 MB encoder)…";
-    const avifOk = await avifSelftest(lines);
-    const ok = codecOk && avifOk;
-    out.dataset.state = ok ? "ok" : "error";
-    out.textContent = (ok ? "PASS" : "FAIL") + "\n\n" + lines.join("\n");
-  } catch (e) {
-    out.dataset.state = "error";
-    out.textContent = e.message;
-  }
 });

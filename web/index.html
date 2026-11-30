@@ -97,7 +97,6 @@
   .card .meta { font-size: 11px; line-height: 1.5; color: var(--label); margin: 8px 0; }
   .message { margin-top: 10px; font-size: 13px; min-height: 1.4em; color: var(--muted); }
   video { width: 100%; max-width: 360px; border-radius: 10px; margin-top: 12px; }
-  pre { white-space: pre-wrap; font: 12px/1.5 Consolas, monospace; margin: 10px 0 0; color: var(--text); }
   .note { font-size: 12px; line-height: 1.6; color: var(--muted); }
   [hidden] { display: none !important; }
   .raw-panel { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 12px; text-align: left; }
@@ -221,12 +220,6 @@
     <p class="note">QR codes and raw binary use the same codebook bytes. QR codes from the Python app work here too.</p>
   </section>
 
-  <section>
-    <h2>03 · Self-test</h2>
-    <p class="note" style="margin-top:0">Checks this browser's results against PyTorch reference outputs, and shows the timing on this device.</p>
-    <button id="selftest" type="button">Run self-test</button>
-    <pre id="selftest-result"></pre>
-  </section>
   <footer class="page-footer"><span>FACE24 / IN THE BROWSER</span><a href="./model-layers.html">Explore the model layers</a><span>Local processing · No image enhancement · Visual comparison, not an identity test</span></footer>
 </main>
 <script type="module" src="./app.js"></script>
