@@ -137,7 +137,7 @@
     <span class="local-badge"><span></span> PROCESSED LOCALLY</span></header>
   <section class="hero" style="background:none;border:0;box-shadow:none;padding-left:0;padding-right:0;margin:0">
     <p class="eyebrow">IMAGE COMPRESSION, SIDE BY SIDE</p>
-    <h1>A face. A few hundred bytes.</h1>
+    <h1>A face. In as few bytes as I can.</h1>
     <p class="hero-copy">The 64, 128 and 256-byte face codecs running in your browser with int8 weights, each next to AVIF at the
       same byte budget. Photos never leave your device.</p>
     <div class="workflow"><span><b>01</b> Add a photograph</span><span><b>02</b> Compare detail</span>
@@ -146,8 +146,8 @@
   <div class="accounting-panel">
     <h3>Every transmitted byte counts</h3>
     <p>Each result is shown next to the smallest AVIF image that is at least as many bytes. Only the AVIF's
-      compressed frame data is counted: the rest of the file (about 280 bytes) is identical for every face, so the decoder keeps it
-      as a template, the same way the Face24 decoder keeps its codebook.</p>
+      compressed frame data is counted: the rest of the file (about 280 bytes) is identical for every face, so the decoder
+      does not count it. That way we get an honest compression comparison.</p>
   </div>
 
   <section>

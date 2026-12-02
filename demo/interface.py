@@ -82,7 +82,7 @@ def build_app(runtime, aligner):
           <span>FACE24 <span class="brand-sub">/ CODEC LAB</span></span></div>
           <span class="local-badge"><span></span> PROCESSED LOCALLY</span></header>
           <section class="hero"><p class="eyebrow">IMAGE COMPRESSION, SIDE BY SIDE</p>
-          <h1>A face. A few hundred bytes.</h1>
+          <h1>A face. In as few bytes as I can.</h1>
           <p class="hero-copy">Compare three learned codecs with conventional AVIF compression at the same byte budget.
           One photograph, one aligned crop, three ways to carry it in a QR code.</p>
           <div class="workflow"><span><b>01</b> Add a photograph</span><span><b>02</b> Compare detail</span>
@@ -112,9 +112,9 @@ def build_app(runtime, aligner):
                 with gr.Row(equal_height=True, elem_id="codec-cards"):
                     # Largest first, so the cards read 256 → 128 → 64 bytes left to right.
                     for title, subtitle, identifier, key in (
-                        ("256 bytes", "LEARNED RVQ · PHASE 22", "phase22", 256),
-                        ("128 bytes", "LEARNED · PHASE 21", "phase21", 128),
-                        ("64 bytes", "LEARNED · PHASE 18", "phase18", 64),
+                        ("256 bytes", "LEARNED RVQ", "phase22", 256),
+                        ("128 bytes", "LEARNED", "phase21", 128),
+                        ("64 bytes", "LEARNED ", "phase18", 64),
                     ):
                         with gr.Column(min_width=300, elem_classes="codec-card"):
                             gr.HTML(f'<div class="card-heading"><span>{subtitle}</span><h3>{title}</h3></div>')
