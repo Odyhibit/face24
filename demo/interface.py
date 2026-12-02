@@ -79,7 +79,7 @@ def build_app(runtime, aligner):
     css = Path(__file__).with_name("styles.css").read_text(encoding="utf-8")
     with gr.Blocks(title="Face24 · Codec comparison", theme=theme, css=css, analytics_enabled=False) as demo:
         gr.HTML('''<header class="masthead"><div class="brand"><span class="brand-mark">F24</span>
-          <span>FACE24 <span class="brand-sub">/ CODEC LAB</span></span></div>
+          <span>FACE24 <span class="brand-sub">/ COMPRESSION CODEC </span></span></div>
           <span class="local-badge"><span></span> PROCESSED LOCALLY</span></header>
           <section class="hero"><p class="eyebrow">IMAGE COMPRESSION, SIDE BY SIDE</p>
           <h1>A face. In as few bytes as I can.</h1>
@@ -169,5 +169,5 @@ def build_app(runtime, aligner):
                         decoded = gr.Image(label="Recovered face · 64 × 80", type="pil", format="png", height=340, elem_id="face24-decoded", interactive=False)
                         decoded_download = gr.DownloadButton(label="Download recovered face")
                 decode_button.click(decode_callback, inputs=qr_upload, outputs=[decoded, decoded_download, decode_status], api_name="decode_callback")
-        gr.HTML('<footer class="page-footer"><span>FACE24 / CODEC LAB</span><span>Local processing · No image enhancement · Visual comparison, not an identity test</span></footer>')
+        gr.HTML('<footer class="page-footer"><span>FACE24 / COMPRESSION CODEC</span><span>Local processing · No image enhancement · Visual comparison, not an identity test</span></footer>')
     return demo
