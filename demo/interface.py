@@ -25,7 +25,7 @@ def build_app(runtime, aligner):
     def encode_callback(path, payload_bytes):
         try:
             if path is None:
-                raise ValueError("Choose a face photograph, then click Compare codecs.")
+                raise ValueError("Choose a face photograph to compare the codecs.")
             path = Path(path)
             if path.suffix.lower() not in {".jpg", ".jpeg", ".png"}:
                 raise ValueError("Choose a JPG or PNG photograph.")
@@ -91,10 +91,9 @@ def build_app(runtime, aligner):
             with gr.Tab("Compare & encode"):
                 payload_state = gr.State({})
                 gr.Markdown("## 01 · Start with a photograph\nChoose a clear JPG or PNG with one visible face. Every codec, and AVIF, receives the same aligned 64 × 80 grayscale crop.", elem_classes="section-heading")
+                with gr.Row(elem_classes="photo-controls"):
+                    upload = gr.UploadButton("Choose a photo", file_types=[".jpg", ".jpeg", ".png"], type="filepath", variant="primary", size="lg", scale=0, min_width=160)
                 with gr.Row(equal_height=True, elem_classes="source-row"):
-                    with gr.Column(scale=2, min_width=260):
-                        upload = gr.File(label="Face photograph", file_types=[".jpg", ".jpeg", ".png"], type="filepath", height=180)
-                        encode_button = gr.Button("Compare codecs", variant="primary", size="lg")
                     with gr.Column(min_width=210, elem_classes="codec-card"):
                         original_title = gr.HTML(original_heading())
                         original = gr.Image(label="Original uploaded photograph", show_label=False, type="pil", format="png", height=250, interactive=False)
@@ -150,14 +149,19 @@ def build_app(runtime, aligner):
                 captions = [by_size[size][2] for size in (64, 128, 256)]
                 outputs = [original, aligned, *pairs, qr, qr_download, status, avif_note, *captions, payload_state, original_title]
                 qr_outputs = [qr, qr_download, status, choice]
-                encode_button.click(encode_callback, inputs=[upload, choice], outputs=outputs, api_name="encode_callback", concurrency_id="face24_encoder", concurrency_limit=1)
+                upload.upload(
+                    lambda: cleared("Comparing codecs…"), outputs=outputs,
+                    api_name="clear_previews", concurrency_id="face24_encoder", concurrency_limit=1,
+                ).then(
+                    encode_callback, inputs=[upload, choice], outputs=outputs,
+                    api_name="encode_callback", concurrency_id="face24_encoder", concurrency_limit=1,
+                )
                 for preview, (button, key) in zip(previews, buttons):
                     def click_preview(payloads, payload_bytes=key):
                         return choose_preview(payloads, payload_bytes)
                     preview.select(click_preview, inputs=[payload_state], outputs=qr_outputs, api_name=f"preview_{key}_qr", scroll_to_output=True, concurrency_id="face24_encoder", concurrency_limit=1)
                     button.click(click_preview, inputs=[payload_state], outputs=qr_outputs, api_name=f"show_{key}_qr", scroll_to_output=True, concurrency_id="face24_encoder", concurrency_limit=1)
                 choice.input(choose_preview, inputs=[payload_state, choice], outputs=qr_outputs, api_name="select_model_qr", concurrency_id="face24_encoder", concurrency_limit=1)
-                upload.change(lambda: cleared("Click Compare codecs to encode this photograph."), outputs=outputs, api_name="clear_previews", concurrency_id="face24_encoder", concurrency_limit=1)
             with gr.Tab("Decode a QR"):
                 gr.Markdown("## Bring a face back from its QR\nUpload a QR image exported by this demo or the browser version. It automatically recognizes the 64-, 128-, and 256-byte learned formats.", elem_classes="section-heading")
                 with gr.Row():
