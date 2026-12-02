@@ -119,7 +119,7 @@ function canSharePng() {
   } catch { return false; }
 }
 const imageSharingAvailable = canSharePng();
-$("share-help").hidden = !imageSharingAvailable;
+
 for (const size of [64, 128, 256]) {
   const share = $(`share-${size}`);
   share.hidden = !imageSharingAvailable;
