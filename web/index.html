@@ -86,6 +86,7 @@
     border: 1px dashed var(--input-line); border-radius: 10px; }
   .qr-slot:has(img.qr:not([src]))::before { content: "QR code appears here"; color: var(--label); font-size: 12px; }
   .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+  .actions .share-image { grid-column: 1 / -1; }
   .actions a.button, .actions button { display: block; min-width: 0; text-align: center; padding: 9px 10px; white-space: nowrap; }
   a.button { background: var(--accent); color: #fff; border-radius: 8px; text-decoration: none; font-weight: 600;
              transition: background-color .16s ease; }
@@ -167,25 +168,29 @@
       <figure><canvas id="original"></canvas>Original</figure>
       <figure><canvas id="aligned" class="face"></canvas>Aligned 64×80 input</figure>
     </div>
+    <p class="note" id="share-help" hidden>On iPhone, tap Share image on a result, then choose Save Image to add its QR code to Photos for your printer app.</p>
     <div class="cards" id="results" hidden>
       <div class="card"><div class="card-heading"><span>RESIDUAL VQ · 2 × 16×8</span><h3>256 bytes</h3></div>
         <div class="pair"><figure><canvas id="recon-256" class="face"></canvas>Face24<br><span id="psnr-256"></span></figure>
           <figure><canvas id="avif-256" class="face"></canvas>AVIF<br><span id="avif-meta-256">…</span></figure></div>
         <div class="meta" id="meta-256"></div><div class="qr-slot"><img id="qr-256" class="qr" alt="256-byte QR code"></div>
         <div class="actions"><a id="dl-256" class="button">Download</a>
-          <button type="button" id="print-256" class="secondary" disabled title="Open the label editor in a new tab">Print Label</button></div></div>
+          <button type="button" id="print-256" class="secondary" disabled title="Open the label editor in a new tab">Print Label</button>
+          <button type="button" id="share-256" class="secondary share-image" hidden disabled title="On iPhone, choose Save Image to add this QR to Photos">Share image</button></div></div>
       <div class="card"><div class="card-heading"><span>VQ-VAE · 16×8 GRID</span><h3>128 bytes</h3></div>
         <div class="pair"><figure><canvas id="recon-128" class="face"></canvas>Face24<br><span id="psnr-128"></span></figure>
           <figure><canvas id="avif-128" class="face"></canvas>AVIF<br><span id="avif-meta-128">…</span></figure></div>
         <div class="meta" id="meta-128"></div><div class="qr-slot"><img id="qr-128" class="qr" alt="128-byte QR code"></div>
         <div class="actions"><a id="dl-128" class="button">Download</a>
-          <button type="button" id="print-128" class="secondary" disabled title="Open the label editor in a new tab">Print Label</button></div></div>
+          <button type="button" id="print-128" class="secondary" disabled title="Open the label editor in a new tab">Print Label</button>
+          <button type="button" id="share-128" class="secondary share-image" hidden disabled title="On iPhone, choose Save Image to add this QR to Photos">Share image</button></div></div>
       <div class="card"><div class="card-heading"><span>VQ-VAE · 8×8 GRID</span><h3>64 bytes</h3></div>
         <div class="pair"><figure><canvas id="recon-64" class="face"></canvas>Face24<br><span id="psnr-64"></span></figure>
           <figure><canvas id="avif-64" class="face"></canvas>AVIF<br><span id="avif-meta-64">…</span></figure></div>
         <div class="meta" id="meta-64"></div><div class="qr-slot"><img id="qr-64" class="qr" alt="64-byte QR code"></div>
         <div class="actions"><a id="dl-64" class="button">Download</a>
-          <button type="button" id="print-64" class="secondary" disabled title="Open the label editor in a new tab">Print Label</button></div></div>
+          <button type="button" id="print-64" class="secondary" disabled title="Open the label editor in a new tab">Print Label</button>
+          <button type="button" id="share-64" class="secondary share-image" hidden disabled title="On iPhone, choose Save Image to add this QR to Photos">Share image</button></div></div>
     </div>
   </section>
 

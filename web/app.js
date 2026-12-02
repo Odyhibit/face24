@@ -106,12 +106,41 @@ async function makeQr(payload) {
   if (!check || check.bytes.length !== payload.length || check.bytes.some((b, i) => b !== payload[i]))
     throw new Error("Generated QR did not scan back to the same bytes");
   // The module grid (one pixel per module, 0 = dark) goes to the label printer as-is.
-  return { url: URL.createObjectURL(out.image), modules: symbolToModules(out.symbol) };
+  return { url: URL.createObjectURL(out.image), modules: symbolToModules(out.symbol), image: out.image };
 }
 
 // ---------------------------------------------------------------- print a label
 const qrModules = {};
+const qrFiles = {};
+function canSharePng() {
+  try {
+    return window.isSecureContext && typeof navigator.share === "function" &&
+      typeof navigator.canShare === "function" && navigator.canShare({ files: [new File([], "face24.png", { type: "image/png" })] });
+  } catch { return false; }
+}
+const imageSharingAvailable = canSharePng();
+$("share-help").hidden = !imageSharingAvailable;
 for (const size of [64, 128, 256]) {
+  const share = $(`share-${size}`);
+  share.hidden = !imageSharingAvailable;
+  share.addEventListener("click", async () => {
+    const file = qrFiles[size];
+    if (!file) return;
+    share.disabled = true;
+    const msg = $("encode-message");
+    try {
+      if (!navigator.canShare({ files: [file] })) throw new Error("Use Download instead.");
+      // The File is prepared during encoding so this call keeps the click's user activation.
+      await navigator.share({ files: [file] });
+      msg.dataset.state = "";
+      msg.textContent = "Share sheet closed. If you chose Save Image, find your QR code in Photos.";
+    } catch (e) {
+      if (e.name !== "AbortError") {
+        msg.dataset.state = "error";
+        msg.textContent = "Could not share the QR image. " + e.message;
+      }
+    } finally { share.disabled = !qrFiles[size]; }
+  });
   const panel = document.createElement("details");
   panel.className = "raw-panel";
   const summary = document.createElement("summary");
@@ -149,7 +178,7 @@ $("photo").addEventListener("change", async event => {
   if (!file) return;
   const msg = $("encode-message");
   $("results").hidden = true;
-  for (const size of [64, 128, 256]) { delete qrModules[size]; $(`print-${size}`).disabled = true; }
+  for (const size of [64, 128, 256]) { delete qrModules[size]; delete qrFiles[size]; $(`print-${size}`).disabled = true; $(`share-${size}`).disabled = true; }
   msg.textContent = "Detecting face…"; msg.dataset.state = "";
   try {
     const bitmap = await createImageBitmap(file, { imageOrientation: "from-image", colorSpaceConversion: "none" });
@@ -186,6 +215,8 @@ $("photo").addEventListener("change", async event => {
       $(`dl-${size}`).href = qr.url;
       $(`dl-${size}`).download = `face24_${size}.png`;
       qrModules[size] = qr.modules;
+      qrFiles[size] = new File([qr.image], `face24_${size}.png`, { type: "image/png" });
+      $(`share-${size}`).disabled = false;
       $(`print-${size}`).disabled = false;
       $(`meta-${size}`).textContent = `${PHASE[size]} · encode ${r.encodeMs.toFixed(0)} ms · decode ${r.decodeMs.toFixed(0)} ms`;
     }
