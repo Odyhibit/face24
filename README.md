@@ -2,6 +2,7 @@
 ## Try it now https://odyhibit.github.io/face24/web/
 Tiny learned image codecs that squeeze an aligned 64×80 grayscale face into **64, 128, or 256 bytes**: small enough to fit in a single QR code. The demos encode a photo with all three neural codecs and show each next to a conventional AVIF baseline at the same byte budget. It shows the reconstructions side by side and exports or decodes the QR codes.
 
+The Face24 description comes from the way the image is framed such that the center of the eyes are 24 pixels apart. This allows the eyes to always have the same location. 
 
 ## Quick start
 
