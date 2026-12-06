@@ -49,6 +49,9 @@ Tools: `tools/export_web.py` writes the int8 models and test vectors; `node tool
 
 Metrics are on the 7,557-image CelebA test split at 64×80 grayscale.
 
+For an experimental 128-byte model that allocates more spatial samples to eyes,
+nose, and mouth, see [the foveated training and comparison guide](docs/FOVEATED.md).
+
 Each neural model is a convolutional encoder → vector quantizer (256-entry codebook) → convolutional decoder with ~4M parameters, trained with pixel, facial-region, LPIPS, and ArcFace identity losses. The QR contains only the raw codebook indices: no header, Base64, or model ID. The decoder weights are the "shared secret" both sides already have, and the decoder picks the model from the payload length.
 
 Photos are aligned with MediaPipe Face Landmarker: a similarity transform puts the eyes 24 px apart at a fixed position, then the crop is rendered to 64×80 grayscale.
