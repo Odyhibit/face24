@@ -15,11 +15,11 @@ python -m pip install -r requirements.txt
 python app.py
 ```
 
-Open http://127.0.0.1:7860, upload a photo containing one face, and click **Compare codecs**. Runs on CPU; a CUDA GPU is used for encoding when available. Python 3.10–3.13.
+Open the full models with a web interface http://127.0.0.1:7860, upload a photo containing one face, and click **Compare codecs**. Runs on CPU; a CUDA GPU is used for encoding when available. Python 3.10–3.13.
 
-## In the browser
+## Or 8int quantized version in the browser
 
-`web/` is a static version that runs entirely in the browser. 
+`web/` is a quantized static version that runs entirely in the browser. No virtual environment, or dependencies to install.
 
 
 ```bash
